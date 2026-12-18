@@ -47,3 +47,10 @@ eksperimen4_afterSEMPRO2_revisi*.ipynb
 # Uploaded dataset storage
 backend/storage/
 .neon
+# Local AI agent/tooling config (do not push)
+.opencode/
+.agents/
+opencode.json
+opencode.jsonc
+opencode.*.json
+opencode.*.jsonc
