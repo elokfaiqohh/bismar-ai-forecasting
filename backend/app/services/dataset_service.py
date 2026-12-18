@@ -45,9 +45,29 @@ EXPECTED_SOURCE_COLUMNS: tuple[str, ...] = (
 
 MAX_PREVIEW_ROWS = 20
 DEFAULT_STORAGE_DIR = Path(__file__).resolve().parents[2] / "storage" / "datasets"
+# Backend package root (BismarAI/backend) — stable across Render/local CWDs.
+BACKEND_ROOT = Path(__file__).resolve().parents[2]
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DEMO_DATASET_FILENAME = "bismarai_demo_dataset.csv"
 DEMO_DATASET_VERSION_NAME = "BismarAI Demo Dataset"
+DEMO_DATASET_SOURCE_LABEL = "Bundled synthetic demo (Preview Mode) — bukan data aktual PT Indo Bismar"
+
+
+def _resolve_demo_dataset_path(demo_csv_path: Path | None = None) -> Path:
+    """Resolve demo CSV from an explicit path or known deployment-safe locations."""
+    if demo_csv_path is not None:
+        return demo_csv_path
+
+    candidates = [
+        BACKEND_ROOT / "data" / DEMO_DATASET_FILENAME,  # preferred: bundled with backend (deployed)
+        PROJECT_ROOT / DEMO_DATASET_FILENAME,  # legacy/local root fallback
+        Path.cwd() / DEMO_DATASET_FILENAME,  # last-resort CWD fallback
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    # Return preferred path for a clear log message when missing.
+    return candidates[0]
 
 
 class DatasetValidationError(ValueError):
@@ -392,7 +412,14 @@ def ensure_default_demo_dataset(
     demo_csv_path: Path | None = None,
     storage_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """Initialize the bundled demo dataset once, only when no active dataset exists."""
+    """Initialize the bundled synthetic demo dataset once, safely and idempotently.
+
+    Rules:
+    - Never overwrite/replace a user-active dataset.
+    - Only create/activate demo when there is no active dataset.
+    - Reuse existing demo record (no duplicate versions on restart/redeploy).
+    - Validate CSV through the same dataset validation pipeline.
+    """
     active = db.scalar(select(DatasetVersion).where(DatasetVersion.is_active.is_(True)))
     if active is not None:
         return {"status": "skipped_active_exists", "active_dataset_id": active.id}
@@ -409,7 +436,7 @@ def ensure_default_demo_dataset(
             "activation": result,
         }
 
-    csv_path = demo_csv_path or (PROJECT_ROOT / DEMO_DATASET_FILENAME)
+    csv_path = _resolve_demo_dataset_path(demo_csv_path)
     if not csv_path.is_file():
         logger.warning("Demo dataset file not found at %s; skipping demo initialization.", csv_path)
         return {"status": "missing_file", "path": str(csv_path)}
@@ -425,7 +452,7 @@ def ensure_default_demo_dataset(
             storage_dir=storage_dir,
             dataset_type="demo",
             is_demo=True,
-            source_label="bundled_demo",
+            source_label=DEMO_DATASET_SOURCE_LABEL,
         )
         # Re-check active state to avoid racing/overwriting a user activation.
         active_after = db.scalar(select(DatasetVersion).where(DatasetVersion.is_active.is_(True)))

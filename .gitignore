@@ -37,9 +37,11 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
-# Company raw data
+# Company raw data (do not commit real/sensitive data)
 clean_data_bismar_penjualan.xlsx
-bismarai_demo_dataset.csv
+/bismarai_demo_dataset.csv
+# Allow ONLY the synthetic demo dataset bundled for production initialization
+!backend/data/bismarai_demo_dataset.csv
 
 # Research notebook
 eksperimen4_afterSEMPRO2_revisi*.ipynb
