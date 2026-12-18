@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
+import { ApiError } from '../services/apiClient'
 import { getHealth } from '../services/healthService'
 import type { ApiState, HealthResponse } from '../types/api'
+
+function formatHealthError(reason: unknown): string {
+  if (reason instanceof ApiError) return reason.message
+  if (reason instanceof Error && reason.message.trim()) return reason.message
+  return 'Terjadi kesalahan saat menghubungi backend.'
+}
 
 export function useHealth() {
   const [state, setState] = useState<ApiState>('loading')
@@ -18,7 +25,7 @@ export function useHealth() {
       setState('connected')
     }).catch((reason: unknown) => {
       if (reason instanceof DOMException && reason.name === 'AbortError') return
-      setError(reason instanceof Error ? reason.message : 'Terjadi kesalahan saat menghubungi backend.')
+      setError(formatHealthError(reason))
       setState('unavailable')
     })
     return () => controller.abort()

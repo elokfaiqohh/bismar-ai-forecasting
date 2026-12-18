@@ -9,7 +9,14 @@ class SettingsTests(unittest.TestCase):
 
         self.assertEqual(settings.app_name, "BismarAI API")
         self.assertFalse(settings.database_configured)
-        self.assertEqual(settings.cors_origins, ("http://localhost:5173",))
+        self.assertEqual(
+            settings.cors_origins,
+            (
+                "http://localhost:5173",
+                "http://127.0.0.1:5173",
+                "https://bismar-ai-forecasting-livid.vercel.app",
+            ),
+        )
 
     def test_environment_values_are_normalized(self) -> None:
         settings = get_settings(
@@ -22,7 +29,15 @@ class SettingsTests(unittest.TestCase):
 
         self.assertEqual(settings.app_name, "BismarAI")
         self.assertTrue(settings.database_configured)
-        self.assertEqual(settings.cors_origins, ("https://ui.example", "http://localhost:5173"))
+        self.assertEqual(
+            settings.cors_origins,
+            (
+                "http://localhost:5173",
+                "http://127.0.0.1:5173",
+                "https://bismar-ai-forecasting-livid.vercel.app",
+                "https://ui.example",
+            ),
+        )
 
 
 if __name__ == "__main__":
