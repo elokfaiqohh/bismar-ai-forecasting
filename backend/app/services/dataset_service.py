@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.models.dataset_version import DatasetVersion
 from app.services.feature_engineering import MIN_HISTORY_OBSERVATIONS
+from app.services.storage import DatasetStorageError, get_dataset_storage
 
 logger = logging.getLogger(__name__)
 
@@ -264,19 +265,158 @@ def create_dataset_version(
     db.add(record)
     db.flush()
 
-    target_dir = storage_dir or DEFAULT_STORAGE_DIR
-    target_dir.mkdir(parents=True, exist_ok=True)
+    storage = get_dataset_storage(storage_dir=storage_dir)
     safe_stem = re.sub(r"[^A-Za-z0-9._-]+", "_", unique_name).strip("_") or f"dataset_{record.id}"
     storage_filename = f"{record.id}_{safe_stem}.csv"
-    clean_frame.to_csv(target_dir / storage_filename, index=False, encoding="utf-8")
+    # Logical object key (R2 backend applies its configured prefix).
+    storage_key = storage_filename
+    csv_bytes = clean_frame.to_csv(index=False, encoding="utf-8").encode("utf-8")
 
-    final_report = dict(record.validation_report or {})
-    final_report["storage_filename"] = storage_filename
-    record.validation_report = final_report
+    try:
+        storage.put_bytes(storage_key, csv_bytes, content_type="text/csv")
+    except DatasetStorageError as exc:
+        # Do not persist metadata when the file upload fails.
+        db.rollback()
+        raise DatasetValidationError(f"Gagal menyimpan file dataset ke storage: {exc}") from exc
+    except Exception as exc:
+        db.rollback()
+        raise DatasetValidationError("Gagal menyimpan file dataset ke storage.") from exc
 
-    db.commit()
-    db.refresh(record)
+    try:
+        final_report = dict(record.validation_report or {})
+        final_report["storage_filename"] = storage_filename
+        final_report["storage_key"] = storage_key
+        final_report["storage_backend"] = storage.backend_name
+        record.validation_report = final_report
+        db.commit()
+        db.refresh(record)
+    except Exception:
+        # Avoid orphaned files/metadata mismatch when DB commit fails after upload.
+        try:
+            storage.delete(storage_key)
+        except Exception:
+            logger.warning("Failed to cleanup uploaded dataset object after DB commit failure: %s", storage_key)
+        db.rollback()
+        raise
     return _serialize_version(record)
+
+
+def _storage_candidates_for_record(record: DatasetVersion) -> list[str]:
+    report = record.validation_report or {}
+    candidates: list[str] = []
+    storage_key = report.get("storage_key")
+    storage_filename = report.get("storage_filename")
+    if isinstance(storage_key, str) and storage_key.strip():
+        candidates.append(storage_key.strip())
+    if isinstance(storage_filename, str) and storage_filename.strip():
+        name = storage_filename.strip()
+        candidates.append(name)
+        candidates.append(f"datasets/{name}")
+    # Legacy local-name fallback.
+    candidates.append(f"datasets/{record.id}_*.csv")
+    # Deduplicate while preserving order.
+    seen: set[str] = set()
+    out: list[str] = []
+    for c in candidates:
+        if c not in seen:
+            seen.add(c)
+            out.append(c)
+    return out
+
+
+def _load_dataset_frame_for_record(
+    db: Session,
+    record: DatasetVersion,
+    *,
+    storage_dir: Path | None = None,
+) -> pd.DataFrame | None:
+    """Load a dataset version's validated CSV from storage.
+
+    Supports local/R2 via storage abstraction and self-heals bundled demo files
+    when metadata exists but the object is missing (without creating duplicate versions).
+    """
+    try:
+        storage = get_dataset_storage(storage_dir=storage_dir)
+    except DatasetStorageError:
+        logger.exception("Dataset storage is misconfigured/unavailable for version %s", record.id)
+        return None
+    report = dict(record.validation_report or {})
+
+    # Try explicit keys/filenames first.
+    for key in _storage_candidates_for_record(record):
+        if "*" in key:
+            continue
+        try:
+            if storage.exists(key):
+                csv_bytes = storage.get_bytes(key)
+                df = pd.read_csv(io.BytesIO(csv_bytes))
+                # Persist discovered key for future loads (no schema change).
+                changed = False
+                if report.get("storage_key") != key:
+                    report["storage_key"] = key
+                    changed = True
+                if not report.get("storage_filename"):
+                    report["storage_filename"] = Path(key).name
+                    changed = True
+                if not report.get("storage_backend"):
+                    report["storage_backend"] = storage.backend_name
+                    changed = True
+                if changed:
+                    record.validation_report = report
+                    db.commit()
+                    db.refresh(record)
+                df["Tanggal"] = pd.to_datetime(df["Tanggal"], errors="coerce").dt.normalize()
+                df["Kuantitas"] = pd.to_numeric(df["Kuantitas"], errors="coerce")
+                return df
+        except DatasetStorageError:
+            continue
+        except Exception:
+            logger.exception("Failed reading dataset object %s for version %s", key, record.id)
+            continue
+
+    # Local legacy fallback by glob pattern (when only id prefix is known).
+    if storage.backend_name == "local":
+        base_dir = storage_dir or DEFAULT_STORAGE_DIR
+        matches = sorted(base_dir.glob(f"{record.id}_*.csv")) if base_dir.is_dir() else []
+        if matches:
+            df = pd.read_csv(matches[0])
+            df["Tanggal"] = pd.to_datetime(df["Tanggal"], errors="coerce").dt.normalize()
+            df["Kuantitas"] = pd.to_numeric(df["Kuantitas"], errors="coerce")
+            return df
+
+    # Self-heal bundled demo dataset object if missing but metadata exists.
+    if _is_demo_report(report) or record.version_name == DEMO_DATASET_VERSION_NAME:
+        csv_path = _resolve_demo_dataset_path(None)
+        if csv_path.is_file():
+            try:
+                csv_content = csv_path.read_text(encoding="utf-8-sig")
+                _, _, clean_frame = _parse_validate_and_frame(
+                    filename=DEMO_DATASET_FILENAME,
+                    csv_content=csv_content,
+                    mode="replace",
+                )
+                safe_stem = re.sub(r"[^A-Za-z0-9._-]+", "_", record.version_name).strip("_") or f"dataset_{record.id}"
+                storage_filename = str(report.get("storage_filename") or f"{record.id}_{safe_stem}.csv")
+                # Keep logical key consistent with create (backend applies prefix for R2).
+                storage_key = str(report.get("storage_key") or storage_filename)
+                csv_bytes = clean_frame.to_csv(index=False, encoding="utf-8").encode("utf-8")
+                storage.put_bytes(storage_key, csv_bytes, content_type="text/csv")
+                report["storage_filename"] = storage_filename
+                report["storage_key"] = storage_key
+                report["storage_backend"] = storage.backend_name
+                report.setdefault("source_label", DEMO_DATASET_SOURCE_LABEL)
+                record.validation_report = report
+                db.commit()
+                db.refresh(record)
+                logger.warning("Restored missing demo dataset object for version %s to %s.", record.id, storage_key)
+                df = clean_frame.copy()
+                df["Tanggal"] = pd.to_datetime(df["Tanggal"], errors="coerce").dt.normalize()
+                df["Kuantitas"] = pd.to_numeric(df["Kuantitas"], errors="coerce")
+                return df
+            except Exception:
+                logger.exception("Failed to self-heal missing demo dataset object for version %s", record.id)
+
+    return None
 
 
 def load_active_dataset_frame(
@@ -287,19 +427,7 @@ def load_active_dataset_frame(
     active = db.scalar(select(DatasetVersion).where(DatasetVersion.is_active.is_(True)))
     if active is None:
         return None, None
-    report = active.validation_report or {}
-    base_dir = storage_dir or DEFAULT_STORAGE_DIR
-    storage_filename = report.get("storage_filename")
-    file_path = (base_dir / str(storage_filename)) if storage_filename else None
-    if file_path is None or not file_path.is_file():
-        # Fallback for legacy records where storage_filename was not persisted.
-        matches = sorted(base_dir.glob(f"{active.id}_*.csv")) if base_dir.is_dir() else []
-        file_path = matches[0] if matches else None
-    if file_path is None or not file_path.is_file():
-        return active, None
-    df = pd.read_csv(file_path)
-    df["Tanggal"] = pd.to_datetime(df["Tanggal"], errors="coerce").dt.normalize()
-    df["Kuantitas"] = pd.to_numeric(df["Kuantitas"], errors="coerce")
+    df = _load_dataset_frame_for_record(db, active, storage_dir=storage_dir)
     return active, df
 
 
@@ -419,15 +547,23 @@ def ensure_default_demo_dataset(
     - Only create/activate demo when there is no active dataset.
     - Reuse existing demo record (no duplicate versions on restart/redeploy).
     - Validate CSV through the same dataset validation pipeline.
+    - If demo metadata exists but file object is missing, self-heal object (no duplicate version).
     """
     active = db.scalar(select(DatasetVersion).where(DatasetVersion.is_active.is_(True)))
     if active is not None:
+        # If active demo lost its backing object (ephemeral FS / missing R2 object), heal it.
+        if _is_demo_report(active.validation_report) or active.version_name == DEMO_DATASET_VERSION_NAME:
+            healed = _load_dataset_frame_for_record(db, active, storage_dir=storage_dir)
+            if healed is not None:
+                return {"status": "skipped_active_exists", "active_dataset_id": active.id, "demo_object": "present_or_healed"}
         return {"status": "skipped_active_exists", "active_dataset_id": active.id}
 
     existing_demo = db.scalar(
         select(DatasetVersion).where(DatasetVersion.version_name == DEMO_DATASET_VERSION_NAME)
     )
     if existing_demo is not None:
+        # Self-heal missing demo object before/without creating duplicates.
+        _load_dataset_frame_for_record(db, existing_demo, storage_dir=storage_dir)
         result = activate_dataset_version(db, existing_demo.id)
         logger.info("Demo dataset existing record activated (id=%s).", existing_demo.id)
         return {

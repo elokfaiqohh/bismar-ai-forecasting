@@ -10,10 +10,12 @@ from app.database.base import Base
 from app.models.dataset_version import DatasetVersion
 from app.services.dataset_service import (
     DEMO_DATASET_VERSION_NAME,
+    DatasetValidationError,
     activate_dataset_version,
     create_dataset_version,
     ensure_default_demo_dataset,
     list_dataset_versions,
+    load_active_dataset_frame,
 )
 
 SAMPLE_CSV = """Tanggal,Nama_Barang,Tipe_Transaksi,Kuantitas,Satuan,DayOfWeek,NamaHari,DayType,TxOrder,TotalPerDay,WaktuRatio,Waktu,Kategori
@@ -100,3 +102,39 @@ class DemoDatasetTests(unittest.TestCase):
         result = ensure_default_demo_dataset(self.db, demo_csv_path=bad, storage_dir=self.storage_dir)
         self.assertEqual(result["status"], "invalid_demo")
         self.assertEqual(list_dataset_versions(self.db)["total_versions"], 0)
+    def test_r2_upload_failure_does_not_leave_metadata(self):
+        demo_path = self._write_demo_csv(SAMPLE_CSV)
+
+        class FailingStorage:
+            backend_name = "r2"
+            def put_bytes(self, key, data, content_type="text/csv"):
+                raise RuntimeError("r2 unavailable")
+            def exists(self, key): return False
+            def get_bytes(self, key): raise RuntimeError("missing")
+            def delete(self, key): return None
+
+        with patch("app.services.dataset_service.get_dataset_storage", return_value=FailingStorage()):
+            with self.assertRaises(DatasetValidationError):
+                create_dataset_version(self.db, "user.csv", SAMPLE_CSV, version_name="user-r2-fail", storage_dir=self.storage_dir)
+        self.assertEqual(list_dataset_versions(self.db)["total_versions"], 0)
+
+    def test_missing_demo_object_self_heals_without_duplication(self):
+        demo_path = self._write_demo_csv(SAMPLE_CSV)
+        ensure_default_demo_dataset(self.db, demo_csv_path=demo_path, storage_dir=self.storage_dir)
+        listed = list_dataset_versions(self.db)
+        self.assertEqual(listed["total_versions"], 1)
+        active_id = listed["active_dataset_id"]
+        # Simulate missing object (ephemeral FS / missing R2 object) but metadata still exists.
+        for p in self.storage_dir.glob("*.csv"):
+            p.unlink()
+        # loader should self-heal bundled demo object
+        active, df = load_active_dataset_frame(self.db, storage_dir=self.storage_dir)
+        self.assertIsNotNone(active)
+        self.assertIsNotNone(df)
+        self.assertGreater(len(df), 0)
+        # re-run init: no duplicate version
+        result = ensure_default_demo_dataset(self.db, demo_csv_path=demo_path, storage_dir=self.storage_dir)
+        self.assertEqual(result["status"], "skipped_active_exists")
+        listed2 = list_dataset_versions(self.db)
+        self.assertEqual(listed2["total_versions"], 1)
+        self.assertEqual(listed2["active_dataset_id"], active_id)
