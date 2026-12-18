@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: bismarai-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bismarai
+      POSTGRES_USER: bismar_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env file}
+    ports:
+      - "5432:5432"
+    volumes:
+      - bismarai_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bismar_user -d bismarai"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  bismarai_postgres_data:

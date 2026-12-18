@@ -1,0 +1,49 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Python virtual environments
+.venv/
+venv/
+backend/.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Dependency packages
+backend/wheelhouse/
+
+# Testing and tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Company raw data
+clean_data_bismar_penjualan.xlsx
+bismarai_demo_dataset.csv
+
+# Research notebook
+eksperimen4_afterSEMPRO2_revisi*.ipynb
+
+# Uploaded dataset storage
+backend/storage/
+.neon

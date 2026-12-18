@@ -1,0 +1,813 @@
+{
+  "source_notebook": "eksperimen4_afterSEMPRO2_revisi (2).ipynb",
+  "source_note": "Metrik eksperimen diparsing dari output tabel hasil eksperimen di notebook (cell 63). Baseline Mean per-split dari tabel baseline (cell 37). Ringkasan CI bootstrap XGBoost+Optuna dari ringkasan lebar CI (cell 73).",
+  "metrics": [
+    "MAE",
+    "MSE",
+    "RMSE",
+    "R2",
+    "WAPE",
+    "MASE"
+  ],
+  "experiment_count": 48,
+  "experiments": [
+    {
+      "experiment_no": 1,
+      "split": "60:40",
+      "model": "LightGBM",
+      "tuning": "GridSearchCV",
+      "mae": 43.4207,
+      "mse": 10717.6994,
+      "rmse": 103.5263,
+      "r2": -0.165,
+      "wape": 85.7367,
+      "mase": 0.7711
+    },
+    {
+      "experiment_no": 2,
+      "split": "60:40",
+      "model": "LightGBM",
+      "tuning": "Optuna",
+      "mae": 42.8172,
+      "mse": 10672.168,
+      "rmse": 103.3062,
+      "r2": -0.16,
+      "wape": 84.5451,
+      "mase": 0.7604
+    },
+    {
+      "experiment_no": 3,
+      "split": "60:40",
+      "model": "LightGBM",
+      "tuning": "RandomizedSearchCV",
+      "mae": 42.5463,
+      "mse": 10641.6002,
+      "rmse": 103.1581,
+      "r2": -0.1567,
+      "wape": 84.0102,
+      "mase": 0.7556
+    },
+    {
+      "experiment_no": 4,
+      "split": "60:40",
+      "model": "XGBoost",
+      "tuning": "GridSearchCV",
+      "mae": 42.873,
+      "mse": 10335.6128,
+      "rmse": 101.6642,
+      "r2": -0.1235,
+      "wape": 84.6553,
+      "mase": 0.7614
+    },
+    {
+      "experiment_no": 5,
+      "split": "60:40",
+      "model": "XGBoost",
+      "tuning": "Optuna",
+      "mae": 43.1441,
+      "mse": 10319.8299,
+      "rmse": 101.5866,
+      "r2": -0.1217,
+      "wape": 85.1905,
+      "mase": 0.7662
+    },
+    {
+      "experiment_no": 6,
+      "split": "60:40",
+      "model": "XGBoost",
+      "tuning": "RandomizedSearchCV",
+      "mae": 42.4343,
+      "mse": 10437.179,
+      "rmse": 102.1625,
+      "r2": -0.1345,
+      "wape": 83.7891,
+      "mase": 0.7536
+    },
+    {
+      "experiment_no": 7,
+      "split": "65:35",
+      "model": "LightGBM",
+      "tuning": "GridSearchCV",
+      "mae": 44.2822,
+      "mse": 11243.8811,
+      "rmse": 106.0372,
+      "r2": -0.1088,
+      "wape": 85.9941,
+      "mase": 0.7946
+    },
+    {
+      "experiment_no": 8,
+      "split": "65:35",
+      "model": "LightGBM",
+      "tuning": "Optuna",
+      "mae": 44.2822,
+      "mse": 11243.8811,
+      "rmse": 106.0372,
+      "r2": -0.1088,
+      "wape": 85.9941,
+      "mase": 0.7946
+    },
+    {
+      "experiment_no": 9,
+      "split": "65:35",
+      "model": "LightGBM",
+      "tuning": "RandomizedSearchCV",
+      "mae": 44.5502,
+      "mse": 11255.1287,
+      "rmse": 106.0902,
+      "r2": -0.1099,
+      "wape": 86.5144,
+      "mase": 0.7994
+    },
+    {
+      "experiment_no": 10,
+      "split": "65:35",
+      "model": "XGBoost",
+      "tuning": "GridSearchCV",
+      "mae": 44.2581,
+      "mse": 11208.7568,
+      "rmse": 105.8714,
+      "r2": -0.1054,
+      "wape": 85.9472,
+      "mase": 0.7942
+    },
+    {
+      "experiment_no": 11,
+      "split": "65:35",
+      "model": "XGBoost",
+      "tuning": "Optuna",
+      "mae": 42.6647,
+      "mse": 11188.7277,
+      "rmse": 105.7768,
+      "r2": -0.1034,
+      "wape": 82.8529,
+      "mase": 0.7656
+    },
+    {
+      "experiment_no": 12,
+      "split": "65:35",
+      "model": "XGBoost",
+      "tuning": "RandomizedSearchCV",
+      "mae": 43.8197,
+      "mse": 11201.2575,
+      "rmse": 105.836,
+      "r2": -0.1046,
+      "wape": 85.0958,
+      "mase": 0.7863
+    },
+    {
+      "experiment_no": 13,
+      "split": "67:33",
+      "model": "LightGBM",
+      "tuning": "GridSearchCV",
+      "mae": 44.1783,
+      "mse": 12129.5344,
+      "rmse": 110.1342,
+      "r2": -0.1401,
+      "wape": 83.0273,
+      "mase": 0.7911
+    },
+    {
+      "experiment_no": 14,
+      "split": "67:33",
+      "model": "LightGBM",
+      "tuning": "Optuna",
+      "mae": 44.1783,
+      "mse": 12129.5344,
+      "rmse": 110.1342,
+      "r2": -0.1401,
+      "wape": 83.0273,
+      "mase": 0.7911
+    },
+    {
+      "experiment_no": 15,
+      "split": "67:33",
+      "model": "LightGBM",
+      "tuning": "RandomizedSearchCV",
+      "mae": 43.986,
+      "mse": 12026.9448,
+      "rmse": 109.6674,
+      "r2": -0.1305,
+      "wape": 82.6659,
+      "mase": 0.7877
+    },
+    {
+      "experiment_no": 16,
+      "split": "67:33",
+      "model": "XGBoost",
+      "tuning": "GridSearchCV",
+      "mae": 45.0738,
+      "mse": 12030.474,
+      "rmse": 109.6835,
+      "r2": -0.1308,
+      "wape": 84.7103,
+      "mase": 0.8071
+    },
+    {
+      "experiment_no": 17,
+      "split": "67:33",
+      "model": "XGBoost",
+      "tuning": "Optuna",
+      "mae": 44.0214,
+      "mse": 11987.0913,
+      "rmse": 109.4856,
+      "r2": -0.1268,
+      "wape": 82.7326,
+      "mase": 0.7883
+    },
+    {
+      "experiment_no": 18,
+      "split": "67:33",
+      "model": "XGBoost",
+      "tuning": "RandomizedSearchCV",
+      "mae": 44.2993,
+      "mse": 12015.4744,
+      "rmse": 109.6151,
+      "r2": -0.1294,
+      "wape": 83.2548,
+      "mase": 0.7933
+    },
+    {
+      "experiment_no": 19,
+      "split": "70:30",
+      "model": "LightGBM",
+      "tuning": "GridSearchCV",
+      "mae": 44.0,
+      "mse": 12127.1016,
+      "rmse": 110.1231,
+      "r2": -0.0865,
+      "wape": 83.9326,
+      "mase": 0.7696
+    },
+    {
+      "experiment_no": 20,
+      "split": "70:30",
+      "model": "LightGBM",
+      "tuning": "Optuna",
+      "mae": 43.9951,
+      "mse": 12126.2427,
+      "rmse": 110.1192,
+      "r2": -0.0864,
+      "wape": 83.9232,
+      "mase": 0.7695
+    },
+    {
+      "experiment_no": 21,
+      "split": "70:30",
+      "model": "LightGBM",
+      "tuning": "RandomizedSearchCV",
+      "mae": 44.0,
+      "mse": 12127.1016,
+      "rmse": 110.1231,
+      "r2": -0.0865,
+      "wape": 83.9326,
+      "mase": 0.7696
+    },
+    {
+      "experiment_no": 22,
+      "split": "70:30",
+      "model": "XGBoost",
+      "tuning": "GridSearchCV",
+      "mae": 46.0223,
+      "mse": 12119.4026,
+      "rmse": 110.0882,
+      "r2": -0.0858,
+      "wape": 87.7902,
+      "mase": 0.805
+    },
+    {
+      "experiment_no": 23,
+      "split": "70:30",
+      "model": "XGBoost",
+      "tuning": "Optuna",
+      "mae": 43.6953,
+      "mse": 12247.9043,
+      "rmse": 110.6703,
+      "r2": -0.0973,
+      "wape": 83.3514,
+      "mase": 0.7643
+    },
+    {
+      "experiment_no": 24,
+      "split": "70:30",
+      "model": "XGBoost",
+      "tuning": "RandomizedSearchCV",
+      "mae": 43.8374,
+      "mse": 12167.514,
+      "rmse": 110.3065,
+      "r2": -0.0901,
+      "wape": 83.6224,
+      "mase": 0.7668
+    },
+    {
+      "experiment_no": 25,
+      "split": "73:27",
+      "model": "LightGBM",
+      "tuning": "GridSearchCV",
+      "mae": 47.0135,
+      "mse": 13374.4197,
+      "rmse": 115.6478,
+      "r2": -0.1018,
+      "wape": 84.9353,
+      "mase": 0.8438
+    },
+    {
+      "experiment_no": 26,
+      "split": "73:27",
+      "model": "LightGBM",
+      "tuning": "Optuna",
+      "mae": 47.0135,
+      "mse": 13374.4197,
+      "rmse": 115.6478,
+      "r2": -0.1018,
+      "wape": 84.9353,
+      "mase": 0.8438
+    },
+    {
+      "experiment_no": 27,
+      "split": "73:27",
+      "model": "LightGBM",
+      "tuning": "RandomizedSearchCV",
+      "mae": 47.0375,
+      "mse": 13361.8965,
+      "rmse": 115.5937,
+      "r2": -0.1008,
+      "wape": 84.9787,
+      "mase": 0.8442
+    },
+    {
+      "experiment_no": 28,
+      "split": "73:27",
+      "model": "XGBoost",
+      "tuning": "GridSearchCV",
+      "mae": 47.6037,
+      "mse": 13388.8293,
+      "rmse": 115.7101,
+      "r2": -0.103,
+      "wape": 86.0016,
+      "mase": 0.8544
+    },
+    {
+      "experiment_no": 29,
+      "split": "73:27",
+      "model": "XGBoost",
+      "tuning": "Optuna",
+      "mae": 47.6037,
+      "mse": 13388.8293,
+      "rmse": 115.7101,
+      "r2": -0.103,
+      "wape": 86.0016,
+      "mase": 0.8544
+    },
+    {
+      "experiment_no": 30,
+      "split": "73:27",
+      "model": "XGBoost",
+      "tuning": "RandomizedSearchCV",
+      "mae": 46.7026,
+      "mse": 13419.7176,
+      "rmse": 115.8435,
+      "r2": -0.1055,
+      "wape": 84.3737,
+      "mase": 0.8382
+    },
+    {
+      "experiment_no": 31,
+      "split": "75:25",
+      "model": "LightGBM",
+      "tuning": "GridSearchCV",
+      "mae": 49.8306,
+      "mse": 14715.748,
+      "rmse": 121.3085,
+      "r2": -0.1205,
+      "wape": 86.4653,
+      "mase": 0.9019
+    },
+    {
+      "experiment_no": 32,
+      "split": "75:25",
+      "model": "LightGBM",
+      "tuning": "Optuna",
+      "mae": 49.0546,
+      "mse": 14483.4967,
+      "rmse": 120.3474,
+      "r2": -0.1029,
+      "wape": 85.1187,
+      "mase": 0.8878
+    },
+    {
+      "experiment_no": 33,
+      "split": "75:25",
+      "model": "LightGBM",
+      "tuning": "RandomizedSearchCV",
+      "mae": 49.8306,
+      "mse": 14715.748,
+      "rmse": 121.3085,
+      "r2": -0.1205,
+      "wape": 86.4653,
+      "mase": 0.9019
+    },
+    {
+      "experiment_no": 34,
+      "split": "75:25",
+      "model": "XGBoost",
+      "tuning": "GridSearchCV",
+      "mae": 48.9962,
+      "mse": 14641.56,
+      "rmse": 121.0023,
+      "r2": -0.1149,
+      "wape": 85.0174,
+      "mase": 0.8868
+    },
+    {
+      "experiment_no": 35,
+      "split": "75:25",
+      "model": "XGBoost",
+      "tuning": "Optuna",
+      "mae": 49.2111,
+      "mse": 14471.8941,
+      "rmse": 120.2992,
+      "r2": -0.102,
+      "wape": 85.3904,
+      "mase": 0.8907
+    },
+    {
+      "experiment_no": 36,
+      "split": "75:25",
+      "model": "XGBoost",
+      "tuning": "RandomizedSearchCV",
+      "mae": 49.1153,
+      "mse": 14586.3148,
+      "rmse": 120.7738,
+      "r2": -0.1107,
+      "wape": 85.2242,
+      "mase": 0.8889
+    },
+    {
+      "experiment_no": 37,
+      "split": "77:23",
+      "model": "LightGBM",
+      "tuning": "GridSearchCV",
+      "mae": 47.3449,
+      "mse": 14450.5186,
+      "rmse": 120.2103,
+      "r2": -0.0717,
+      "wape": 86.6593,
+      "mase": 0.8336
+    },
+    {
+      "experiment_no": 38,
+      "split": "77:23",
+      "model": "LightGBM",
+      "tuning": "Optuna",
+      "mae": 47.3449,
+      "mse": 14450.5186,
+      "rmse": 120.2103,
+      "r2": -0.0717,
+      "wape": 86.6593,
+      "mase": 0.8336
+    },
+    {
+      "experiment_no": 39,
+      "split": "77:23",
+      "model": "LightGBM",
+      "tuning": "RandomizedSearchCV",
+      "mae": 47.1888,
+      "mse": 14472.8987,
+      "rmse": 120.3034,
+      "r2": -0.0734,
+      "wape": 86.3736,
+      "mase": 0.8308
+    },
+    {
+      "experiment_no": 40,
+      "split": "77:23",
+      "model": "XGBoost",
+      "tuning": "GridSearchCV",
+      "mae": 57.2716,
+      "mse": 12483.8564,
+      "rmse": 111.7312,
+      "r2": 0.0741,
+      "wape": 104.8291,
+      "mase": 1.0083
+    },
+    {
+      "experiment_no": 41,
+      "split": "77:23",
+      "model": "XGBoost",
+      "tuning": "Optuna",
+      "mae": 47.4601,
+      "mse": 14226.0056,
+      "rmse": 119.2728,
+      "r2": -0.0551,
+      "wape": 86.8702,
+      "mase": 0.8356
+    },
+    {
+      "experiment_no": 42,
+      "split": "77:23",
+      "model": "XGBoost",
+      "tuning": "RandomizedSearchCV",
+      "mae": 46.6397,
+      "mse": 14613.824,
+      "rmse": 120.8877,
+      "r2": -0.0838,
+      "wape": 85.3686,
+      "mase": 0.8211
+    },
+    {
+      "experiment_no": 43,
+      "split": "80:20",
+      "model": "LightGBM",
+      "tuning": "GridSearchCV",
+      "mae": 52.1658,
+      "mse": 16648.6348,
+      "rmse": 129.0296,
+      "r2": -0.0857,
+      "wape": 90.0605,
+      "mase": 0.9269
+    },
+    {
+      "experiment_no": 44,
+      "split": "80:20",
+      "model": "LightGBM",
+      "tuning": "Optuna",
+      "mae": 53.2234,
+      "mse": 16587.5956,
+      "rmse": 128.7928,
+      "r2": -0.0817,
+      "wape": 91.8864,
+      "mase": 0.9457
+    },
+    {
+      "experiment_no": 45,
+      "split": "80:20",
+      "model": "LightGBM",
+      "tuning": "RandomizedSearchCV",
+      "mae": 50.4709,
+      "mse": 16551.9185,
+      "rmse": 128.6543,
+      "r2": -0.0794,
+      "wape": 87.1343,
+      "mase": 0.8968
+    },
+    {
+      "experiment_no": 46,
+      "split": "80:20",
+      "model": "XGBoost",
+      "tuning": "GridSearchCV",
+      "mae": 55.1964,
+      "mse": 16021.6497,
+      "rmse": 126.5767,
+      "r2": -0.0448,
+      "wape": 95.2927,
+      "mase": 0.9807
+    },
+    {
+      "experiment_no": 47,
+      "split": "80:20",
+      "model": "XGBoost",
+      "tuning": "Optuna",
+      "mae": 51.825,
+      "mse": 15798.2713,
+      "rmse": 125.6912,
+      "r2": -0.0302,
+      "wape": 89.4721,
+      "mase": 0.9208
+    },
+    {
+      "experiment_no": 48,
+      "split": "80:20",
+      "model": "XGBoost",
+      "tuning": "RandomizedSearchCV",
+      "mae": 52.2714,
+      "mse": 15790.3167,
+      "rmse": 125.6595,
+      "r2": -0.0297,
+      "wape": 90.2429,
+      "mase": 0.9288
+    }
+  ],
+  "baseline_mean_per_split": [
+    {
+      "split": "60:40",
+      "mae": 47.84788,
+      "mse": 9267.25978,
+      "rmse": 96.266608,
+      "r2": null,
+      "wape": null,
+      "mase": null
+    },
+    {
+      "split": "65:35",
+      "mae": 49.008453,
+      "mse": 10219.391673,
+      "rmse": 101.091007,
+      "r2": null,
+      "wape": null,
+      "mase": null
+    },
+    {
+      "split": "67:33",
+      "mae": 49.728148,
+      "mse": 10763.823072,
+      "rmse": 103.748846,
+      "r2": null,
+      "wape": null,
+      "mase": null
+    },
+    {
+      "split": "70:30",
+      "mae": 49.616371,
+      "mse": 11253.192308,
+      "rmse": 106.081065,
+      "r2": null,
+      "wape": null,
+      "mase": null
+    },
+    {
+      "split": "73:27",
+      "mae": 51.925553,
+      "mse": 12314.255132,
+      "rmse": 110.969614,
+      "r2": null,
+      "wape": null,
+      "mase": null
+    },
+    {
+      "split": "75:25",
+      "mae": 53.934122,
+      "mse": 13384.872452,
+      "rmse": 115.69301,
+      "r2": null,
+      "wape": null,
+      "mase": null
+    },
+    {
+      "split": "77:23",
+      "mae": 53.152833,
+      "mse": 13617.621692,
+      "rmse": 116.694566,
+      "r2": null,
+      "wape": null,
+      "mase": null
+    },
+    {
+      "split": "80:20",
+      "mae": 57.154586,
+      "mse": 15567.164779,
+      "rmse": 124.768445,
+      "r2": null,
+      "wape": null,
+      "mase": null
+    }
+  ],
+  "bootstrap_ci_width_summary": {
+    "method": "Bootstrap 1000 iterasi, confidence interval 95% (ringkasan lebar CI dari notebook)",
+    "xgboost_optuna": [
+      {
+        "metric": "MAE",
+        "avg_ci_width": 47.0948,
+        "std_ci_width": 9.0348
+      },
+      {
+        "metric": "MASE",
+        "avg_ci_width": 0.8389,
+        "std_ci_width": 0.1602
+      },
+      {
+        "metric": "MSE",
+        "avg_ci_width": 27568.5832,
+        "std_ci_width": 5749.1037
+      },
+      {
+        "metric": "R2",
+        "avg_ci_width": 0.1771,
+        "std_ci_width": 0.0488
+      },
+      {
+        "metric": "RMSE",
+        "avg_ci_width": 125.0268,
+        "std_ci_width": 20.0462
+      },
+      {
+        "metric": "WAPE",
+        "avg_ci_width": 14.9254,
+        "std_ci_width": 1.1631
+      }
+    ]
+  },
+  "notes": [
+    "Prediksi in-sample artifact final bukan metrik holdout; evaluasi utama berasal dari eksperimen split ini.",
+    "XGBoost+Optuna unggul MAE/WAPE/MASE vs Mean pada seluruh 8 split (temuan eksperimen).",
+    "Mean unggul RMSE pada seluruh 8 split (temuan eksperimen).",
+    "R2 XGBoost negatif pada seluruh split pada tabel eksperimen."
+  ],
+  "baseline_mean_per_split_note": "Baseline Mean per split: MAE/MSE/RMSE diparsing dari output baseline notebook (cell 37). R2/WAPE/MASE baseline Mean tidak tersedia pada output yang diparsing sehingga ditampilkan null.",
+  "shap_xgboost_gridsearchcv_80_20": {
+    "source": "eksperimen4_afterSEMPRO2_revisi (2).ipynb cell 80 (XGBoost GridSearchCV, split 80:20, analisis SHAP)",
+    "note": "Nilai SHAP ini berasal dari output notebook untuk konfigurasi XGBoost GridSearchCV (80:20) yang dianalisis SHAP di notebook. Bukan dibuat manual.",
+    "items": [
+      {
+        "feature": "Rolling7_mean",
+        "mean_abs_shap": 0.0272,
+        "contribution_pct": 11.2999
+      },
+      {
+        "feature": "MingguTahun",
+        "mean_abs_shap": 0.026,
+        "contribution_pct": 10.8017
+      },
+      {
+        "feature": "Rolling3_mean",
+        "mean_abs_shap": 0.0252,
+        "contribution_pct": 10.4596
+      },
+      {
+        "feature": "Lag7",
+        "mean_abs_shap": 0.0204,
+        "contribution_pct": 8.4956
+      },
+      {
+        "feature": "HariTahun",
+        "mean_abs_shap": 0.0184,
+        "contribution_pct": 7.6339
+      },
+      {
+        "feature": "HariTahun_sin",
+        "mean_abs_shap": 0.0183,
+        "contribution_pct": 7.5957
+      },
+      {
+        "feature": "Lag3",
+        "mean_abs_shap": 0.0177,
+        "contribution_pct": 7.3578
+      },
+      {
+        "feature": "Rolling3_std",
+        "mean_abs_shap": 0.0144,
+        "contribution_pct": 5.9912
+      },
+      {
+        "feature": "Lag2",
+        "mean_abs_shap": 0.0132,
+        "contribution_pct": 5.4992
+      },
+      {
+        "feature": "Lag1",
+        "mean_abs_shap": 0.0125,
+        "contribution_pct": 5.2039
+      },
+      {
+        "feature": "HariMinggu_sin",
+        "mean_abs_shap": 0.0119,
+        "contribution_pct": 4.9308
+      },
+      {
+        "feature": "Rolling7_std",
+        "mean_abs_shap": 0.0096,
+        "contribution_pct": 3.9931
+      },
+      {
+        "feature": "HariMinggu",
+        "mean_abs_shap": 0.0083,
+        "contribution_pct": 3.4463
+      },
+      {
+        "feature": "MingguTahun_sin",
+        "mean_abs_shap": 0.0053,
+        "contribution_pct": 2.205
+      },
+      {
+        "feature": "HariMinggu_cos",
+        "mean_abs_shap": 0.0043,
+        "contribution_pct": 1.7728
+      },
+      {
+        "feature": "Bulan_cos",
+        "mean_abs_shap": 0.0032,
+        "contribution_pct": 1.3472
+      },
+      {
+        "feature": "MingguTahun_cos",
+        "mean_abs_shap": 0.0027,
+        "contribution_pct": 1.1093
+      },
+      {
+        "feature": "HariTahun_cos",
+        "mean_abs_shap": 0.0016,
+        "contribution_pct": 0.6624
+      },
+      {
+        "feature": "Bulan_sin",
+        "mean_abs_shap": 0.0003,
+        "contribution_pct": 0.133
+      },
+      {
+        "feature": "Bulan",
+        "mean_abs_shap": 0.0001,
+        "contribution_pct": 0.0617
+      }
+    ]
+  }
+}

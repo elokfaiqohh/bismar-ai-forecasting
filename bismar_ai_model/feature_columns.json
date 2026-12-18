@@ -1,0 +1,22 @@
+[
+    "HariMinggu",
+    "MingguTahun",
+    "Bulan",
+    "HariTahun",
+    "HariMinggu_sin",
+    "HariMinggu_cos",
+    "MingguTahun_sin",
+    "MingguTahun_cos",
+    "Bulan_sin",
+    "Bulan_cos",
+    "HariTahun_sin",
+    "HariTahun_cos",
+    "Lag1",
+    "Lag2",
+    "Lag3",
+    "Lag7",
+    "Rolling3_mean",
+    "Rolling3_std",
+    "Rolling7_mean",
+    "Rolling7_std"
+]
