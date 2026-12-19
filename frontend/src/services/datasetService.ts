@@ -7,10 +7,26 @@ import type {
   DatasetSummaryResponse,
   DatasetUploadRequest,
   DatasetVersionItem,
+  DemoDatasetListResponse,
 } from '../types/api'
 
 export function listDatasets(signal?: AbortSignal): Promise<DatasetListResponse> {
   return getJson<DatasetListResponse>('/api/datasets', signal)
+}
+
+export function listDemoDatasets(signal?: AbortSignal): Promise<DemoDatasetListResponse> {
+  return getJson<DemoDatasetListResponse>('/api/datasets/demo', signal)
+}
+
+export function activateDemoDataset(
+  demoKey: string,
+  signal?: AbortSignal,
+): Promise<DatasetActivationResponse> {
+  return postJson<DatasetActivationResponse, Record<string, never>>(
+    `/api/datasets/demo/${encodeURIComponent(demoKey)}/activate`,
+    {},
+    signal,
+  )
 }
 
 export function uploadDataset(

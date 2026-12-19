@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.database.session import SessionLocal, get_db
@@ -13,13 +14,17 @@ from app.schemas.dataset import (
     DatasetVersionItem,
 )
 from app.services.dataset_service import (
+    DEMO_DATASETS,
     DatasetValidationError,
     activate_dataset_version,
     create_dataset_version,
+    ensure_demo_dataset_active,
     get_dataset_preview,
     get_dataset_summary,
+    list_bundled_demo_datasets,
     list_dataset_history,
     list_dataset_versions,
+    resolve_bundled_demo_path,
 )
 
 router = APIRouter(prefix="/api/datasets", tags=["datasets"])
@@ -37,6 +42,29 @@ def _require_db():
 @router.get("", response_model=DatasetListResponse)
 def get_datasets(db: Session = Depends(_require_db)) -> dict:
     return list_dataset_versions(db)
+
+
+@router.get("/demo")
+def get_demo_datasets() -> dict:
+    """List bundled demo datasets (downloadable, no DB required)."""
+    return list_bundled_demo_datasets()
+
+
+@router.get("/demo/{demo_key}/download")
+def download_demo_dataset(demo_key: str):
+    resolved = resolve_bundled_demo_path(demo_key)
+    if resolved is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Demo dataset tidak ditemukan.")
+    path, spec = resolved
+    return FileResponse(path, media_type="text/csv", filename=spec["filename"])
+
+
+@router.post("/demo/{demo_key}/activate", response_model=DatasetActivationResponse)
+def activate_demo_dataset(demo_key: str, db: Session = Depends(_require_db)) -> dict:
+    try:
+        return ensure_demo_dataset_active(db=db, key=demo_key)
+    except DatasetValidationError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
 @router.get("/history", response_model=DatasetHistoryResponse)

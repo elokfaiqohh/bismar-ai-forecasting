@@ -53,16 +53,31 @@ DEMO_DATASET_FILENAME = "bismarai_demo_dataset.csv"
 DEMO_DATASET_VERSION_NAME = "BismarAI Demo Dataset"
 DEMO_DATASET_SOURCE_LABEL = "Bundled synthetic demo (Preview Mode) — bukan data aktual PT Indo Bismar"
 
+DEMO_DATASETS: list[dict[str, str]] = [
+    {
+        "key": "demo_a",
+        "filename": "bismarai_demo_dataset_a.csv",
+        "version_name": "Demo Dataset A (Stabil)",
+        "source_label": "Demo A (sintetis, pola stabil) — bukan data aktual PT Indo Bismar",
+    },
+    {
+        "key": "demo_b",
+        "filename": "bismarai_demo_dataset_b.csv",
+        "version_name": "Demo Dataset B (Tren Naik)",
+        "source_label": "Demo B (sintetis, tren naik & akhir pekan lebih tinggi) — bukan data aktual PT Indo Bismar",
+    },
+]
 
-def _resolve_demo_dataset_path(demo_csv_path: Path | None = None) -> Path:
+
+def _resolve_demo_dataset_path(demo_csv_path: Path | None = None, filename: str = DEMO_DATASET_FILENAME) -> Path:
     """Resolve demo CSV from an explicit path or known deployment-safe locations."""
     if demo_csv_path is not None:
         return demo_csv_path
 
     candidates = [
-        BACKEND_ROOT / "data" / DEMO_DATASET_FILENAME,  # preferred: bundled with backend (deployed)
-        PROJECT_ROOT / DEMO_DATASET_FILENAME,  # legacy/local root fallback
-        Path.cwd() / DEMO_DATASET_FILENAME,  # last-resort CWD fallback
+        BACKEND_ROOT / "data" / filename,  # preferred: bundled with backend (deployed)
+        PROJECT_ROOT / filename,  # legacy/local root fallback
+        Path.cwd() / filename,  # last-resort CWD fallback
     ]
     for candidate in candidates:
         if candidate.is_file():
@@ -235,6 +250,102 @@ def list_dataset_versions(db: Session) -> dict[str, Any]:
         "total_versions": len(records),
         "versions": [_serialize_version(r) for r in records],
     }
+
+
+def list_bundled_demo_datasets() -> dict[str, Any]:
+    """Expose bundled demo CSVs so users can download or preview them without DB."""
+    demos: list[dict[str, Any]] = []
+    for spec in DEMO_DATASETS:
+        path = _resolve_demo_dataset_path(filename=spec["filename"])
+        exists = path.is_file()
+        row_count = 0
+        date_min = None
+        date_max = None
+        if exists:
+            try:
+                df = pd.read_csv(path, usecols=["Tanggal"])
+                dates = pd.to_datetime(df["Tanggal"], errors="coerce").dropna()
+                row_count = int(len(df))
+                if not dates.empty:
+                    date_min = dates.min().date().isoformat()
+                    date_max = dates.max().date().isoformat()
+            except Exception:
+                row_count = 0
+        demos.append(
+            {
+                "key": spec["key"],
+                "filename": spec["filename"],
+                "version_name": spec["version_name"],
+                "description": spec["source_label"],
+                "available": exists,
+                "row_count": row_count,
+                "date_min": date_min,
+                "date_max": date_max,
+                "download_url": f"/api/datasets/demo/{spec['key']}/download",
+            }
+        )
+    return {"demos": demos}
+
+
+def resolve_bundled_demo_path(key: str) -> tuple[Path, dict[str, str]] | None:
+    spec = next((d for d in DEMO_DATASETS if d["key"] == key), None)
+    if spec is None:
+        return None
+    path = _resolve_demo_dataset_path(filename=spec["filename"])
+    if not path.is_file():
+        # legacy fallback for A
+        if key == "demo_a":
+            legacy = _resolve_demo_dataset_path(filename=DEMO_DATASET_FILENAME)
+            if legacy.is_file():
+                return legacy, spec
+        return None
+    return path, spec
+
+
+def ensure_demo_dataset_active(
+    db: Session,
+    key: str,
+    storage_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Create (if needed) and activate a bundled demo dataset by key (demo_a/demo_b)."""
+    spec = next((d for d in DEMO_DATASETS if d["key"] == key), None)
+    if spec is None:
+        raise DatasetValidationError("Demo dataset tidak dikenal.")
+
+    resolved = resolve_bundled_demo_path(key)
+    if resolved is None:
+        raise DatasetValidationError(f"File demo '{spec['filename']}' tidak ditemukan di server.")
+    csv_path, _ = resolved
+
+    record = db.scalar(select(DatasetVersion).where(DatasetVersion.version_name == spec["version_name"]))
+    if record is None and key == "demo_a":
+        legacy = db.scalar(select(DatasetVersion).where(DatasetVersion.version_name == DEMO_DATASET_VERSION_NAME))
+        if legacy is not None and _is_demo_report(legacy.validation_report):
+            record = legacy
+
+    if record is None:
+        csv_content = csv_path.read_text(encoding="utf-8-sig")
+        created = create_dataset_version(
+            db=db,
+            filename=spec["filename"],
+            csv_content=csv_content,
+            version_name=spec["version_name"],
+            mode="replace",
+            storage_dir=storage_dir,
+            dataset_type="demo",
+            is_demo=True,
+            source_label=spec["source_label"],
+        )
+        record = get_dataset_version(db, int(created["id"]))
+        if record is None:
+            raise DatasetValidationError("Gagal menyiapkan demo dataset.")
+
+    # Self-heal backing object if missing.
+    _load_dataset_frame_for_record(db, record, storage_dir=storage_dir)
+    activation = activate_dataset_version(db, record.id)
+    if activation is None:
+        raise DatasetValidationError("Gagal mengaktifkan demo dataset.")
+    return activation
 
 
 def create_dataset_version(
@@ -540,68 +651,82 @@ def ensure_default_demo_dataset(
     demo_csv_path: Path | None = None,
     storage_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """Initialize the bundled synthetic demo dataset once, safely and idempotently.
+    """Initialize bundled synthetic demo datasets once, safely and idempotently.
 
     Rules:
     - Never overwrite/replace a user-active dataset.
-    - Only create/activate demo when there is no active dataset.
-    - Reuse existing demo record (no duplicate versions on restart/redeploy).
+    - Only create/activate a demo when there is no active dataset.
+    - Reuse existing demo records (no duplicate versions on restart/redeploy).
     - Validate CSV through the same dataset validation pipeline.
     - If demo metadata exists but file object is missing, self-heal object (no duplicate version).
     """
     active = db.scalar(select(DatasetVersion).where(DatasetVersion.is_active.is_(True)))
     if active is not None:
         # If active demo lost its backing object (ephemeral FS / missing R2 object), heal it.
-        if _is_demo_report(active.validation_report) or active.version_name == DEMO_DATASET_VERSION_NAME:
+        if _is_demo_report(active.validation_report) or active.version_name in {DEMO_DATASET_VERSION_NAME, *(d["version_name"] for d in DEMO_DATASETS)}:
             healed = _load_dataset_frame_for_record(db, active, storage_dir=storage_dir)
             if healed is not None:
                 return {"status": "skipped_active_exists", "active_dataset_id": active.id, "demo_object": "present_or_healed"}
         return {"status": "skipped_active_exists", "active_dataset_id": active.id}
 
-    existing_demo = db.scalar(
-        select(DatasetVersion).where(DatasetVersion.version_name == DEMO_DATASET_VERSION_NAME)
-    )
-    if existing_demo is not None:
-        # Self-heal missing demo object before/without creating duplicates.
-        _load_dataset_frame_for_record(db, existing_demo, storage_dir=storage_dir)
-        result = activate_dataset_version(db, existing_demo.id)
-        logger.info("Demo dataset existing record activated (id=%s).", existing_demo.id)
-        return {
-            "status": "activated_existing_demo",
-            "dataset_id": existing_demo.id,
-            "activation": result,
-        }
+    # Ensure both demo records exist (idempotent) so user can switch A/B.
+    created_or_existing: list[dict[str, Any]] = []
+    for spec in DEMO_DATASETS:
+        existing_demo = db.scalar(select(DatasetVersion).where(DatasetVersion.version_name == spec["version_name"]))
+        # Backward-compat: older single-demo name maps to Demo A.
+        if existing_demo is None and spec["key"] == "demo_a":
+            existing_demo = db.scalar(select(DatasetVersion).where(DatasetVersion.version_name == DEMO_DATASET_VERSION_NAME))
+            if existing_demo is not None and not _is_demo_report(existing_demo.validation_report):
+                # Don't rename a real user dataset that happens to match; ignore.
+                existing_demo = None
+        if existing_demo is not None:
+            _load_dataset_frame_for_record(db, existing_demo, storage_dir=storage_dir)
+            created_or_existing.append({"key": spec["key"], "id": existing_demo.id, "status": "existing"})
+            continue
 
-    csv_path = _resolve_demo_dataset_path(demo_csv_path)
-    if not csv_path.is_file():
-        logger.warning("Demo dataset file not found at %s; skipping demo initialization.", csv_path)
-        return {"status": "missing_file", "path": str(csv_path)}
+        csv_path = _resolve_demo_dataset_path(None if demo_csv_path is None else demo_csv_path, filename=spec["filename"])
+        if not csv_path.is_file():
+            # Fallback for demo_a to legacy filename.
+            if spec["key"] == "demo_a":
+                legacy = _resolve_demo_dataset_path(None, filename=DEMO_DATASET_FILENAME)
+                if legacy.is_file():
+                    csv_path = legacy
+                else:
+                    logger.warning("Demo dataset file not found at %s; skipping %s.", csv_path, spec["key"])
+                    continue
+            else:
+                logger.warning("Demo dataset file not found at %s; skipping %s.", csv_path, spec["key"])
+                continue
+        try:
+            csv_content = csv_path.read_text(encoding="utf-8-sig")
+            created = create_dataset_version(
+                db=db,
+                filename=spec["filename"],
+                csv_content=csv_content,
+                version_name=spec["version_name"],
+                mode="replace",
+                storage_dir=storage_dir,
+                dataset_type="demo",
+                is_demo=True,
+                source_label=spec["source_label"],
+            )
+            created_or_existing.append({"key": spec["key"], "id": int(created["id"]), "status": "created"})
+        except DatasetValidationError as exc:
+            logger.warning("Demo dataset %s validation failed: %s", spec["key"], exc)
+            created_or_existing.append({"key": spec["key"], "status": "invalid", "error": str(exc)})
+        except Exception:
+            logger.exception("Demo dataset %s initialization failed", spec["key"])
+            created_or_existing.append({"key": spec["key"], "status": "error"})
 
-    try:
-        csv_content = csv_path.read_text(encoding="utf-8-sig")
-        created = create_dataset_version(
-            db=db,
-            filename=DEMO_DATASET_FILENAME,
-            csv_content=csv_content,
-            version_name=DEMO_DATASET_VERSION_NAME,
-            mode="replace",
-            storage_dir=storage_dir,
-            dataset_type="demo",
-            is_demo=True,
-            source_label=DEMO_DATASET_SOURCE_LABEL,
-        )
-        # Re-check active state to avoid racing/overwriting a user activation.
-        active_after = db.scalar(select(DatasetVersion).where(DatasetVersion.is_active.is_(True)))
-        if active_after is not None and active_after.id != created["id"]:
-            logger.info("Skipped demo activation because another dataset became active (id=%s).", active_after.id)
-            return {"status": "created_but_not_activated", "dataset_id": created["id"], "active_dataset_id": active_after.id}
+    # Activate Demo A by default when no active dataset exists.
+    demo_a = next((d for d in created_or_existing if d.get("key") == "demo_a" and d.get("id")), None)
+    if demo_a is None:
+        return {"status": "no_demo_available", "details": created_or_existing}
 
-        activation = activate_dataset_version(db, int(created["id"]))
-        logger.info("Default demo dataset initialized and activated (id=%s).", created["id"])
-        return {"status": "initialized", "dataset_id": created["id"], "activation": activation}
-    except DatasetValidationError as exc:
-        logger.warning("Demo dataset validation failed: %s", exc)
-        return {"status": "invalid_demo", "error": str(exc)}
-    except Exception:
-        logger.exception("Demo dataset initialization failed")
-        return {"status": "error"}
+    active_after = db.scalar(select(DatasetVersion).where(DatasetVersion.is_active.is_(True)))
+    if active_after is not None:
+        return {"status": "skipped_active_exists_race", "active_dataset_id": active_after.id, "details": created_or_existing}
+
+    activation = activate_dataset_version(db, int(demo_a["id"]))
+    logger.info("Default demo dataset initialized (A active, B available). active_id=%s", demo_a["id"])
+    return {"status": "initialized", "active_dataset_id": demo_a["id"], "activation": activation, "details": created_or_existing}

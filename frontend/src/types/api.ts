@@ -91,6 +91,22 @@ export interface DatasetHistoryResponse {
   entries: DatasetHistoryEntry[]
 }
 
+export interface DemoDatasetItem {
+  key: string
+  filename: string
+  version_name: string
+  description: string
+  available: boolean
+  row_count: number
+  date_min: string | null
+  date_max: string | null
+  download_url: string
+}
+
+export interface DemoDatasetListResponse {
+  demos: DemoDatasetItem[]
+}
+
 export interface DatasetUploadRequest {
   filename: string
   csv_content: string

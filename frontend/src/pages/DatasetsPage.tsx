@@ -2,21 +2,25 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import {
   CheckCircle2,
   Database,
+  Download,
   Eye,
   FileSpreadsheet,
   History,
+  PlayCircle,
   RefreshCw,
   ShieldCheck,
   Upload,
 } from 'lucide-react'
 import { PageHeader } from '../components/common/PageHeader'
-import { ApiError } from '../services/apiClient'
+import { ApiError, baseUrl } from '../services/apiClient'
 import {
   activateDataset,
+  activateDemoDataset,
   getDatasetPreview,
   getDatasetSummary,
   listDatasetHistory,
   listDatasets,
+  listDemoDatasets,
   uploadDataset,
 } from '../services/datasetService'
 import type {
@@ -24,6 +28,7 @@ import type {
   DatasetPreviewResponse,
   DatasetSummaryResponse,
   DatasetVersionItem,
+  DemoDatasetItem,
 } from '../types/api'
 
 function formatDateTime(value: string): string {
@@ -39,6 +44,7 @@ export function DatasetsPage() {
   const [versions, setVersions] = useState<DatasetVersionItem[]>([])
   const [activeId, setActiveId] = useState<number | null>(null)
   const [history, setHistory] = useState<DatasetHistoryEntry[]>([])
+  const [demoDatasets, setDemoDatasets] = useState<DemoDatasetItem[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
 
@@ -48,6 +54,7 @@ export function DatasetsPage() {
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
+  const [demoLoadingKey, setDemoLoadingKey] = useState<string | null>(null)
 
   const [preview, setPreview] = useState<DatasetPreviewResponse | null>(null)
   const [summary, setSummary] = useState<DatasetSummaryResponse | null>(null)
@@ -61,10 +68,11 @@ export function DatasetsPage() {
     setLoading(true)
     setLoadError(null)
     try {
-      const [listRes, historyRes] = await Promise.all([listDatasets(), listDatasetHistory()])
+      const [listRes, historyRes, demoRes] = await Promise.all([listDatasets(), listDatasetHistory(), listDemoDatasets()])
       setVersions(listRes.versions)
       setActiveId(listRes.active_dataset_id)
       setHistory(historyRes.entries)
+      setDemoDatasets(demoRes.demos)
     } catch (error) {
       setLoadError(error instanceof ApiError ? error.message : 'Gagal memuat daftar versi dataset.')
     } finally {
@@ -155,6 +163,22 @@ export function DatasetsPage() {
     }
   }
 
+  async function handleActivateDemo(key: string) {
+    setDemoLoadingKey(key)
+    setUploadError(null)
+    setFeedback(null)
+    try {
+      const result = await activateDemoDataset(key)
+      setFeedback(`Dataset demo "${result.activated_version.version_name}" aktif. Hasil forecasting kini mengikuti dataset ini.`)
+      await refreshAll()
+      await handleInspect(result.activated_version.id)
+    } catch (error) {
+      setUploadError(error instanceof ApiError ? error.message : 'Gagal mengaktifkan dataset demo.')
+    } finally {
+      setDemoLoadingKey(null)
+    }
+  }
+
   return (
     <>
       <PageHeader
@@ -191,7 +215,67 @@ export function DatasetsPage() {
         </div>
       )}
 
-      <section className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="grid h-9 w-9 place-items-center rounded-lg bg-emerald-50 text-emerald-700">
+              <PlayCircle size={18} />
+            </div>
+            <div>
+              <div className="eyebrow">DEMO DATASETS</div>
+              <h2 className="text-base font-semibold text-slate-900">Pilih Dataset Demo (A/B) untuk Coba Forecast</h2>
+              <p className="mt-1 text-xs text-slate-500">Pilih salah satu dataset demo agar hasil prediksi/forecasting berbeda. Anda juga bisa download CSV-nya lalu unggah ulang untuk mencoba alur upload.</p>
+            </div>
+          </div>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          {demoDatasets.map((demo) => {
+            const isActiveDemo = activeVersion?.version_name === demo.version_name
+            return (
+              <div key={demo.key} className={`rounded-lg border p-4 ${isActiveDemo ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-slate-50'}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-semibold text-slate-900">{demo.version_name}</h3>
+                      {isActiveDemo && <span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">Aktif</span>}
+                    </div>
+                    <p className="mt-1 text-xs text-slate-600">{demo.description}</p>
+                    <p className="mt-2 text-[11px] text-slate-500">
+                      {demo.row_count.toLocaleString('id-ID')} baris • {demo.date_min ?? '-'} s.d. {demo.date_max ?? '-'}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleActivateDemo(demo.key)}
+                    disabled={!demo.available || demoLoadingKey !== null}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                  >
+                    <PlayCircle size={13} />
+                    {demoLoadingKey === demo.key ? 'Mengaktifkan...' : 'Pakai Dataset Ini'}
+                  </button>
+                  <a
+                    href={`${baseUrl}${demo.download_url}`}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    download={demo.filename}
+                  >
+                    <Download size={13} />
+                    Download CSV
+                  </a>
+                </div>
+              </div>
+            )
+          })}
+          {!loading && demoDatasets.length === 0 && (
+            <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
+              Demo dataset belum tersedia di server.
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="mt-5 grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
         <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-4 flex items-center gap-2.5">
             <div className="grid h-9 w-9 place-items-center rounded-lg bg-blue-50 text-blue-600">
